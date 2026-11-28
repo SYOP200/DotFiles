@@ -1,0 +1,118 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+
+  "logo": {
+    "type": "file",
+    "source": "~/.assets/coffee.txt",
+    "color": {
+      "1": "#67b0e8"
+    },
+    "padding": {
+      "top": 2,
+      "left": 2,
+      "right": 3
+    }
+  },
+
+  "display": {
+    "separator": "  ",
+    "key": {
+      "width": 11
+    },
+    "color": {
+      "keys": "#ffffff",
+      "separator": "#666666"
+    }
+  },
+
+  "modules": [
+    {
+      "type": "title",
+      "color": {
+        "user": "#ff8a8a",
+        "at": "#666666",
+        "host": "#ff8a8a"
+      }
+    },
+    "break",
+
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;102;102;102m╭─ \u001b[1;38;2;255;255;255mSYSTEM\u001b[0m"
+    },
+    {
+      "type": "os",
+      "key": "│ \uf17c  os",
+      "keyColor": "#71b7ff",
+      "format": "{2}"
+    },
+    {
+      "type": "kernel",
+      "key": "│ \uf013  kernel",
+      "keyColor": "#d2a8ff",
+      "format": "{2}"
+    },
+    {
+      "type": "uptime",
+      "key": "│ \uf017  uptime",
+      "keyColor": "#d2b45f",
+      "format": "{1}d {2}h {3}m"
+    },
+
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;102;102;102m├─ \u001b[1;38;2;255;255;255mENVIRONMENT\u001b[0m"
+    },
+    {
+      "type": "wm",
+      "key": "│ \uf2d0  wm",
+      "keyColor": "#ff8a8a",
+      "format": "{2}"
+    },
+    {
+      "type": "shell",
+      "key": "│ \uf120  shell",
+      "keyColor": "#8ddb8c",
+      "format": "{2}"
+    },
+    {
+      "type": "terminalfont",
+      "key": "│ \uf031  font",
+      "keyColor": "yellow"
+    },
+
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;102;102;102m├─ \u001b[1;38;2;255;255;255mHARDWARE\u001b[0m"
+    },
+    {
+      "type": "cpu",
+      "key": "│ \uf2db  cpu",
+      "keyColor": "cyan",
+      "format": "{1}"
+    },
+    {
+      "type": "gpu",
+      "key": "│ \uf108  gpu",
+      "keyColor": "magenta",
+      "format": "{2}"
+    },
+    {
+      "type": "memory",
+      "key": "│ \uf1c0  ram",
+      "keyColor": "#71b7ff",
+      "format": "{1} / {2} ({3})"
+    },
+
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;102;102;102m╰─\u001b[0m"
+    },
+    "break",
+    {
+      "type": "colors",
+      "symbol": "circle",
+      "paddingLeft": 2
+    }
+  ]
+}

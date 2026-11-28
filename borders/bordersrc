@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# espresso theme for JankyBorders (monochrome)
+# Colors are 0xAARRGGBB (alpha, red, green, blue).
+
+options=(
+  style=round
+  width=2.0
+  hidpi=on
+  order=above
+
+  # focused window: soft white, same as the nvim text color
+  active_color=0x70e6e6e6
+
+  # unfocused windows: faint translucent white
+  inactive_color=0x11ffffff
+
+  # transparent so the glass look of your windows is kept
+  background_color=0x00000000
+
+  # skip borders on these apps (uncomment and edit)
+  # blacklist="Slack,Messages"
+)
+
+borders "${options[@]}"

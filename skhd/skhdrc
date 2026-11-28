@@ -1,0 +1,69 @@
+# ─────────────────────────────────────────────────────────────
+#  skhd config
+#
+#  Layers (so nothing overlaps with Ghostty or macOS defaults):
+#    cmd - return            new Ghostty window
+#    cmd + shift - return    fullscreen toggle
+#    ctrl + alt - <key>      launch/focus apps, tile windows
+#    cmd + alt - <key>       volume
+#    meh - <key>             system tools   (meh = ctrl + alt + shift)
+# ─────────────────────────────────────────────────────────────
+
+# Skip skhd entirely in these apps (cmd+return = "send" in many of them).
+# Uncomment and edit as needed.
+# .blacklist [
+#   "slack"
+#   "mail"
+#   "messages"
+# ]
+
+# ── Terminal ─────────────────────────────────────────────────
+# New Ghostty window (starts Ghostty if it isn't running)
+cmd - return : $HOME/.config/skhd/scripts/ghostty-window.sh
+
+# Fullscreen toggle for whatever app is focused (sends ctrl+cmd+f).
+# Replaces Ghostty's default cmd+enter fullscreen, which skhd now owns.
+cmd + shift - return : osascript -e 'tell application "System Events" to keystroke "f" using {control down, command down}'
+
+# ── Launch / focus apps ──────────────────────────────────────
+ctrl + alt - t : open -a "Ghostty"
+ctrl + alt - b : open -a "Safari"
+ctrl + alt - f : open -a "Finder"
+ctrl + alt - n : open -a "Notes"
+ctrl + alt - m : open -a "Music"
+ctrl + alt - s : open -a "System Settings"
+
+# ── Window tiling (no yabai needed) ──────────────────────────
+ctrl + alt - left   : $HOME/.config/skhd/scripts/tile.sh left
+ctrl + alt - right  : $HOME/.config/skhd/scripts/tile.sh right
+ctrl + alt - up     : $HOME/.config/skhd/scripts/tile.sh top
+ctrl + alt - down   : $HOME/.config/skhd/scripts/tile.sh bottom
+ctrl + alt - return : $HOME/.config/skhd/scripts/tile.sh max
+ctrl + alt - c      : $HOME/.config/skhd/scripts/tile.sh center
+# Toggle float on active window
+ctrl + shift - t : yabai -m window --toggle float
+
+
+# ── Volume ───────────────────────────────────────────────────
+cmd + alt - up   : osascript -e "set volume output volume ((output volume of (get volume settings)) + 6)"
+cmd + alt - down : osascript -e "set volume output volume ((output volume of (get volume settings)) - 6)"
+cmd + alt - m    : osascript -e "set volume output muted (not (output muted of (get volume settings)))"
+
+# ── System (meh = ctrl + alt + shift) ────────────────────────
+# Reload this config
+meh - r : skhd --reload && osascript -e 'display notification "Config reloaded" with title "skhd"'
+
+# Open this config in your default text editor
+meh - e : open -t $HOME/.config/skhd/skhdrc
+
+# Sleep the display (locks if "require password" is set to immediately)
+meh - l : pmset displaysleepnow
+
+# Toggle dark / light mode
+meh - d : osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to not dark mode'
+
+# Toggle caffeinate (keeps the Mac and display awake)
+meh - c : if pgrep -x caffeinate >/dev/null; then pkill -x caffeinate; osascript -e 'display notification "Caffeinate off" with title "skhd"'; else nohup caffeinate -di >/dev/null 2>&1 & osascript -e 'display notification "Caffeinate on" with title "skhd"'; fi
+
+cmd + shift - r : sketchybar --reload & skhd --reload & yabai --restart-service & killall borders && borders --reload
+
