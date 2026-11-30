@@ -1,175 +1,137 @@
 return {
-	-- messages, cmdline and the popupmenu
-	{
-		"folke/noice.nvim",
-		opts = function(_, opts)
-			table.insert(opts.routes, {
-				filter = {
-					event = "notify",
-					find = "No information available",
-				},
-				opts = { skip = true },
-			})
-			local focused = true
-			vim.api.nvim_create_autocmd("FocusGained", {
-				callback = function()
-					focused = true
-				end,
-			})
-			vim.api.nvim_create_autocmd("FocusLost", {
-				callback = function()
-					focused = false
-				end,
-			})
-			table.insert(opts.routes, 1, {
-				filter = {
-					cond = function()
-						return not focused
-					end,
-				},
-				view = "notify_send",
-				opts = { stop = false },
-			})
+  { "nvim-tree/nvim-web-devicons", lazy = true },
 
-			opts.commands = {
-				all = {
-					-- options for the message history that you get with `:Noice`
-					view = "split",
-					opts = { enter = true, format = "details" },
-					filter = {},
-				},
-			}
+  -- statusline
+  {
+    "nvim-lualine/lualine.nvim",
+    event = "VeryLazy",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    config = function()
+      local function lsp_name()
+        local clients = vim.lsp.get_clients({ bufnr = 0 })
+        if #clients == 0 then
+          return ""
+        end
+        return "\u{f085} " .. clients[1].name
+      end
 
-			vim.api.nvim_create_autocmd("FileType", {
-				pattern = "markdown",
-				callback = function(event)
-					vim.schedule(function()
-						require("noice.text.markdown").keys(event.buf)
-					end)
-				end,
-			})
+      require("lualine").setup({
+        options = {
+          theme = require("espresso.lualine"),
+          globalstatus = true,
+          component_separators = { left = "", right = "" },
+          section_separators = { left = "\u{e0b4}", right = "\u{e0b6}" },
+          disabled_filetypes = { statusline = { "alpha" } },
+        },
+        sections = {
+          lualine_a = { { "mode", icon = "\u{e7c5}" } },
+          lualine_b = { "branch", "diff" },
+          lualine_c = {
+            { "filename", path = 1, symbols = { modified = " ●", readonly = " \u{f023}" } },
+            {
+              "diagnostics",
+              symbols = {
+                error = "\u{f057} ",
+                warn = "\u{f071} ",
+                info = "\u{f05a} ",
+                hint = "\u{f0eb} ",
+              },
+            },
+          },
+          lualine_x = { lsp_name, "filetype" },
+          lualine_y = { "progress" },
+          lualine_z = { "location" },
+        },
+      })
+    end,
+  },
 
-			opts.presets.lsp_doc_border = true
-		end,
-	},
+  -- dashboard: your coffee art + commands
+  {
+    "goolord/alpha-nvim",
+    event = "VimEnter",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    config = function()
+      local alpha = require("alpha")
+      local dashboard = require("alpha.themes.dashboard")
 
-	{
-		"rcarriga/nvim-notify",
-		opts = {
-			timeout = 5000,
-		},
-	},
+      -- long strings [[ ]] so the backslashes need no escaping
+      local art = {
+        [[    (  )   (   )  )]],
+        [[     ) (   )  (  (]],
+        [[     ( )  (    ) )]],
+        [[     _____________]],
+        [[    <_____________> ___]],
+        [[    |             |/ _ \]],
+        [[    |               | | |]],
+        [[    |               |_| |]],
+        [[ ___|             |\___/]],
+        [[/    \___________/    \]],
+        [[\_____________________/]],
+      }
 
-	{
-		"snacks.nvim",
-		opts = {
-			scroll = { enabled = false },
-		},
-		keys = {},
-	},
+      -- pad every line to the same width so alpha keeps the shape intact
+      local width = 0
+      for _, line in ipairs(art) do
+        width = math.max(width, vim.fn.strdisplaywidth(line))
+      end
+      for i, line in ipairs(art) do
+        art[i] = line .. string.rep(" ", width - vim.fn.strdisplaywidth(line))
+      end
 
-	-- buffer line
-	{
-		"akinsho/bufferline.nvim",
-		event = "VeryLazy",
-		keys = {
-			{ "<Tab>", "<Cmd>BufferLineCycleNext<CR>", desc = "Next tab" },
-			{ "<S-Tab>", "<Cmd>BufferLineCyclePrev<CR>", desc = "Prev tab" },
-		},
-		opts = {
-			options = {
-				mode = "tabs",
-				-- separator_style = "slant",
-				show_buffer_close_icons = false,
-				show_close_icon = false,
-			},
-		},
-	},
+      dashboard.section.header.val = art
+      dashboard.section.header.opts.hl = "EspressoDash1" -- #67b0e8 blue
+      dashboard.section.footer.val = ""
 
-	-- filename
-	{
-		"b0o/incline.nvim",
-		dependencies = { "craftzdog/solarized-osaka.nvim" },
-		event = "BufReadPre",
-		priority = 1200,
-		config = function()
-			local colors = require("solarized-osaka.colors").setup()
-			require("incline").setup({
-				highlight = {
-					groups = {
-						InclineNormal = { guibg = colors.magenta500, guifg = colors.base04 },
-						InclineNormalNC = { guifg = colors.violet500, guibg = colors.base03 },
-					},
-				},
-				window = { margin = { vertical = 0, horizontal = 1 } },
-				hide = {
-					cursorline = true,
-				},
-				render = function(props)
-					local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ":t")
-					if vim.bo[props.buf].modified then
-						filename = "[+] " .. filename
-					end
+      -- cd into the config dir, open init.lua, and show the file tree there
+      local config_dir = vim.fn.fnameescape(vim.fn.stdpath("config"))
+      local open_config = "<cmd>cd " .. config_dir
+        .. " | edit init.lua | NvimTreeToggle " .. config_dir .. "<cr>"
 
-					local icon, color = require("nvim-web-devicons").get_icon_color(filename)
-					return { { icon, guifg = color }, { " " }, { filename } }
-				end,
-			})
-		end,
-	},
+      dashboard.section.buttons.val = {
+        dashboard.button("f", "\u{f002}  Find file", "<cmd>Telescope find_files<cr>"),
+        dashboard.button("n", "\u{f15b}  New file", "<cmd>enew<cr>"),
+        dashboard.button("r", "\u{f1da}  Recent files", "<cmd>Telescope oldfiles<cr>"),
+        dashboard.button("g", "\u{f0b0}  Live grep", "<cmd>Telescope live_grep<cr>"),
+        dashboard.button("c", "\u{f013}  Config", open_config),
+        dashboard.button("l", "\u{f0e7}  Lazy", "<cmd>Lazy<cr>"),
+        dashboard.button("q", "\u{f011}  Quit", "<cmd>qa<cr>"),
+      }
 
-	-- statusline
-	{
-		"nvim-lualine/lualine.nvim",
-		opts = function(_, opts)
-			local LazyVim = require("lazyvim.util")
-			opts.sections.lualine_c[4] = {
-				LazyVim.lualine.pretty_path({
-					length = 0,
-					relative = "cwd",
-					modified_hl = "MatchParen",
-					directory_hl = "",
-					filename_hl = "Bold",
-					modified_sign = "",
-					readonly_icon = " 󰌾 ",
-				}),
-			}
-		end,
-	},
+      alpha.setup(dashboard.config)
+    end,
+  },
 
-	{
-		"folke/zen-mode.nvim",
-		cmd = "ZenMode",
-		opts = {
-			plugins = {
-				gitsigns = true,
-				tmux = true,
-				kitty = { enabled = false, font = "+2" },
-			},
-		},
-		keys = { { "<leader>z", "<cmd>ZenMode<cr>", desc = "Zen Mode" } },
-	},
+  -- indent guides
+  {
+    "lukas-reineke/indent-blankline.nvim",
+    main = "ibl",
+    event = { "BufReadPost", "BufNewFile" },
+    opts = {
+      indent = { char = "│", highlight = "IblIndent" },
+      scope = {
+        char = "│",
+        highlight = "IblScope",
+        show_start = false,
+        show_end = false,
+      },
+    },
+  },
 
-	{
-		"MeanderingProgrammer/render-markdown.nvim",
-		enabled = false,
-	},
-
-	{
-		"folke/snacks.nvim",
-		opts = {
-			dashboard = {
-				preset = {
-					header = [[
-	        ██████╗ ███████╗██╗   ██╗ █████╗ ███████╗██╗     ██╗███████╗███████╗
-	        ██╔══██╗██╔════╝██║   ██║██╔══██╗██╔════╝██║     ██║██╔════╝██╔════╝
-	        ██║  ██║█████╗  ██║   ██║███████║███████╗██║     ██║█████╗  █████╗
-	        ██║  ██║██╔══╝  ╚██╗ ██╔╝██╔══██║╚════██║██║     ██║██╔══╝  ██╔══╝
-	        ██████╔╝███████╗ ╚████╔╝ ██║  ██║███████║███████╗██║██║     ███████╗
-	        ╚═════╝ ╚══════╝  ╚═══╝  ╚═╝  ╚═╝╚══════╝╚══════╝╚═╝╚═╝     ╚══════╝
-   ]],
-				},
-			},
-		},
-	},
+  -- keybinding hints
+  {
+    "folke/which-key.nvim",
+    event = "VeryLazy",
+    opts = {
+      preset = "modern",
+      delay = 300,
+      spec = {
+        { "<leader>f", group = "find" },
+        { "<leader>b", group = "buffer" },
+        { "<leader>c", group = "code" },
+        { "<leader>g", group = "git" },
+        { "<leader>u", group = "ui" },
+      },
+    },
+  },
 }
